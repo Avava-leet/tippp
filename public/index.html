@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Конвертер валют</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <h1>Конвертер валют</h1>
+        
+        <div class="converter">
+            <div class="input-group">
+                <label for="amount">Сумма:</label>
+                <input type="number" id="amount" value="100" min="0.01" step="0.01">
+            </div>
+            
+            <div class="currency-group">
+                <div class="currency-select">
+                    <label for="from">Из:</label>
+                    <select id="from">
+                        <option value="USD">USD - Доллар США</option>
+                        <option value="EUR">EUR - Евро</option>
+                        <option value="RUB">RUB - Российский рубль</option>
+                        <option value="GBP">GBP - Фунт стерлингов</option>
+                        <option value="JPY">JPY - Японская йена</option>
+                        <option value="CNY">CNY - Китайский юань</option>
+                    </select>
+                </div>
+                
+                <div class="currency-arrow">→</div>
+                
+                <div class="currency-select">
+                    <label for="to">В:</label>
+                    <select id="to">
+                        <option value="EUR">EUR - Евро</option>
+                        <option value="USD" selected>USD - Доллар США</option>
+                        <option value="RUB">RUB - Российский рубль</option>
+                        <option value="GBP">GBP - Фунт стерлингов</option>
+                        <option value="JPY">JPY - Японская йена</option>
+                        <option value="CNY">CNY - Китайский юань</option>
+                    </select>
+                </div>
+            </div>
+            
+            <button id="convertBtn">Конвертировать</button>
+            
+            <div class="result" id="result">
+                Результат появится здесь
+            </div>
+        </div>
+        
+        <div class="rates-info">
+            <h3>Доступные валюты:</h3>
+            <ul id="ratesList"></ul>
+        </div>
+    </div>
+    
+    <script src="https://unpkg.com/axios/dist/axios.min.js"></script>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        loadRates();
+        
+        document.getElementById('convertBtn').addEventListener('click', convert);
+        
+        document.getElementById('amount').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') convert();
+        });
+    });
+    
+    function loadRates() {
+        axios.get('/api/currency/rates')
+            .then(response => {
+                const rates = response.data.rates;
+                const rubRate = rates.RUB;
+                const list = document.getElementById('ratesList');
+                list.innerHTML = '';
+                for (const [currency, rate] of Object.entries(rates)) {
+                    const rublesPerUnit = (rubRate / rate).toFixed(2);
+                    const li = document.createElement('li');
+                    li.textContent = `1 ${currency}: ${rublesPerUnit} RUB`;
+                    list.appendChild(li);
+                }
+            })
+            .catch(error => {
+                console.error('Ошибка при загрузке курсов:', error);
+            });
+    }
+    
+    function convert() {
+        const amount = document.getElementById('amount').value;
+        const from = document.getElementById('from').value;
+        const to = document.getElementById('to').value;
+        
+        if (!amount || amount <= 0) {
+            alert('Введите корректную сумму');
+            return;
+        }
+        
+        axios.get(`/api/currency/convert?from=${from}&to=${to}&amount=${amount}`)
+            .then(response => {
+                const data = response.data;
+                const result = document.getElementById('result');
+                result.innerHTML = `
+                    <strong>${data.amount} ${data.from} = ${data.convertedAmount} ${data.to}</strong><br>
+                    <small>Курс: 1 ${data.from} = ${data.rate} ${data.to}</small>
+                `;
+            })
+            .catch(error => {
+                alert('Ошибка при конвертации: ' + 
+                      (error.response?.data?.error || error.message));
+            });
+    }
+</script>
+</body>
+</html>
